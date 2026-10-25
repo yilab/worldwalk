@@ -126,7 +126,7 @@ private fun wedge(x: Double, y: Double, z: Double): List<Tri> {
     )
 }
 
-/** The experimental prism, as the spec states it: `sides` 3..8, `radius`
+/** The prism, as the spec states it: `sides` 3..8, `radius`
  *  the circumradius, axis +Y, cap vertex i at (r cos θ, ±h/2, -r sin θ)
  *  with θ = 2πi/sides — the first vertex on +X, the ring counter-clockwise
  *  seen from above — sides as quads, caps as fans from vertex 0, outward. */
