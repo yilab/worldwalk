@@ -37,36 +37,45 @@ same receipts the fold produces: entity count, edits applied, branch
 tips, state values.
 
 ```bash
-# From this checkout, next to the openworldformat clone:
+# Apple: from this checkout, next to the openworldformat clone
 cd apple
 swift run worldwalk ../../openworldformat/examples/hello-world
 swift run worldwalk /path/to/any/.world/folder
 ```
 
-Or open `apple/Package.swift` in Xcode and run on a Mac, an
-iPhone/iPad simulator, or a Vision Pro simulator — the app is a
-SwiftPM executable, no project file. Without an argument it opens
-empty: use *File → Open World…* (⌘O) and pick a `.world` folder.
+Or open `apple/worldwalk.xcodeproj` (scheme `worldwalk`) and run on a
+Mac, an iPhone or iPad, or a Vision Pro. Without an argument it opens
+empty: use *File → Open World…* (⌘O) and pick a `.world` folder. A
+conformance world is a bare `manifest.json` — put one in a folder of
+its own as `manifest.json` and open the folder.
 
-The dependency is a path dep to `../../openworldformat` (whose package
-manifest is at the repo root, targeting `swift/`) until the spec
-repository cuts its first bare semver tag; then it flips to the URL
-form, the way [worldprobe][probe] flips to crates.io.
+The format comes in as the spec repository's Swift package, by its
+bare semver tags (`from: "0.5.0"`, both in `Package.swift` and in the
+Xcode project). To work against the sibling checkout, swap in
+`.package(path: "../../openworldformat")` locally.
 
-[probe]: https://github.com/openworldformat/worldprobe
+## What it draws
 
-## What it draws (v0)
-
-- **All eleven parametric shapes** — cuboid, sphere, cylinder, cone,
-  capsule, torus, plane, pyramid, tetrahedron, icosahedron, wedge.
-  RealityKit generates six of them; capsule, torus, pyramid,
-  tetrahedron, icosahedron and wedge are built by hand (lathe meshes
-  and flat-shaded polyhedra, winding auto-corrected).
-- **Materials** — PBR base color, roughness, metallic, emissive.
-- **Lights** — directional (lux), point (lumens), spot, with the
-  environment's ambient approximated by two soft fills.
-- **Hierarchy and transforms** — parenting, position, rotation
-  (Euler XYZ degrees), scale, visibility.
+- **All twelve parametric shapes** — cuboid, sphere, cylinder, cone,
+  capsule, torus, plane, pyramid, tetrahedron, icosahedron, wedge,
+  prism, each as the spec's geometry table states it. RealityKit
+  generates five of them; the rest are built by hand (lathe meshes and
+  flat-shaded polyhedra, wound outward).
+- **Materials** — PBR colour (sRGB), roughness, metallic, reflectance,
+  emissive (linear: above 1 it glows); the alpha as the spec reads it —
+  a colour below 1 with no `alpha_mode` draws blended, `opaque` ignores
+  the alpha, `mask` cuts at its cutoff (`add` and `multiply` draw
+  blended, the nearest RealityKit has); `unlit`; `double_sided`. The
+  schema's defaults where a material is silent.
+- **Lights** — directional (lux), point (lumens) and spot, the spot's
+  cone from its inner and outer angles; directional and spot lights
+  aimed along their `direction` and casting shadows unless told not
+  to; a light and a shape on one entity both drawn; the environment's
+  ambient approximated by two soft fills.
+- **Hierarchy and transforms** — parenting (an entity with nothing to
+  draw still holds its children where its transform puts them),
+  position, rotation (intrinsic XYZ degrees, the package's `Pose`),
+  scale, visibility.
 - **Instances** — `instance_of` resolves against the manifest's
   `creations`, parts parented, per-part `overrides` patched with the
   fold's own patch semantics (absent = unchanged, null = clear,
@@ -82,14 +91,14 @@ form, the way [worldprobe][probe] flips to crates.io.
   frame's field of view, letterboxed to its aspect. The free camera is
   one click back.
 
-## What it doesn't (yet) — the viewer profile's must-ignore
+## What it doesn't (yet) — the must-ignore side
 
-The manifest camera (the default RealityKit camera orbits the
-content), textures (`base_color_texture` needs the package's asset
-store), double-sided planes, audio and the soundtrack, tours,
-behaviors and triggers, `ext-*` components (physics is a static view
-here). Each of those is a to-do, not a refusal — this is a v0
-scaffold that proves the pipeline: *package → fold → RealityKit*.
+The manifest camera and the avatar (RealityKit's default camera views
+the content), textures (`base_color_texture` needs the
+package's asset store), fog (RealityKit has none), mesh assets (glTF),
+audio and the soundtrack's modulations, tours, behaviors and triggers,
+`ext-*` components (physics is a static view here). Each of those is a
+to-do, not a refusal: *package → fold → RealityKit*.
 
 ## Repository
 

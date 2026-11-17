@@ -43,29 +43,34 @@ final class WorldDocument {
         return (entity, camera)
     }
 
-    /// Load a package folder and fold it at its default tip (the last
-    /// entry in file order).
+    /// Load a package folder and fold it at its default tip: `main`.
     func load(url: URL) {
         do {
             let started = url.startAccessingSecurityScopedResource()
             defer { if started { url.stopAccessingSecurityScopedResource() } }
             let package = try WorldPackage(directory: url)
             world = package
+            folded = nil
             tips = try package.history().tips
-            selectedTip = nil  // default tip: last in file order
+            selectedTip = nil  // the default tip: main
             selectedShot = nil
-            refold()
             errorText = nil
+            refold()
         } catch {
             errorText = "\(error.localizedDescription)"
         }
     }
 
-    /// Fold at the selected tip (nil = the default).
+    /// Fold at the selected tip — nil is the package's own: `refs.main`,
+    /// else the last entry. The log folds from the base
+    /// (`snapshots/base.json`, or the head when the log holds no edits),
+    /// never from `manifest.json`, which in a head-first package is that
+    /// fold already written down (spec/package.md).
     func refold() {
         guard let world else { return }
         do {
-            let state = try foldPath(world.manifest, world.entries, tip: selectedTip)
+            let state = try selectedTip.map { try foldPath(world.base, world.entries, tip: $0) }
+                ?? world.folded()
             folded = state
             let chain = state.path?.compactMap { id in
                 world.entries.first { $0.id == id }

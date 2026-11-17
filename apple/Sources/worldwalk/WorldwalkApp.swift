@@ -15,6 +15,16 @@ import OpenWorldFormat
 struct WorldwalkApp: App {
     @State private var document = WorldDocument()
 
+    init() {
+        #if os(macOS)
+        // `worldwalk <folder>`: without this AppKit takes the path for a
+        // file to open at launch, finds no way to open it, and skips the
+        // first window — the app ran with no window at all. The path is
+        // the launch argument ContentView reads instead.
+        UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+        #endif
+    }
+
     var body: some SwiftUI.Scene {
         WindowGroup {
             ContentView()
@@ -76,11 +86,22 @@ struct ContentView: View {
         .onAppear {
             guard !loadedLaunchArgument else { return }
             loadedLaunchArgument = true
-            let args = CommandLine.arguments.dropFirst()
-            if let path = args.first(where: { !$0.hasPrefix("-") }) {
+            if let path = Self.launchPath(CommandLine.arguments) {
                 document.load(url: URL(fileURLWithPath: path))
             }
         }
+    }
+
+    /// The world folder named on the command line: the first argument
+    /// that is neither a flag nor a flag's value (`-AppleLanguages (en)`,
+    /// Xcode's `-NSDocumentRevisionsDebugMode YES`).
+    nonisolated static func launchPath(_ arguments: [String]) -> String? {
+        var rest = arguments.dropFirst()
+        while let argument = rest.popFirst() {
+            guard argument.hasPrefix("-") else { return argument }
+            if !argument.hasPrefix("-psn_") { _ = rest.popFirst() }
+        }
+        return nil
     }
 
     // MARK: - The world view
@@ -95,7 +116,7 @@ struct ContentView: View {
                     if document.tips.count > 1 {
                         ToolbarItem(placement: .primaryAction) {
                             Picker("Branch", selection: Binding(
-                                get: { document.selectedTip ?? document.tips.last ?? "" },
+                                get: { document.selectedTip ?? document.folded?.path?.last ?? "" },
                                 set: { document.selectedTip = $0; document.refold() }
                             )) {
                                 ForEach(document.tips, id: \.self) { tip in
