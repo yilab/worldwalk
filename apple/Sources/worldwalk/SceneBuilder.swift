@@ -3,9 +3,10 @@
 // Adds no format semantics of its own — shapes, materials, lights and
 // transforms are read exactly as the document declares them, through the
 // package's typed views (the Euler convention is `Pose`'s, the alpha rule
-// `drawnAlphaMode`'s), and what this viewer doesn't carry yet (behaviors,
-// triggers, audio, tours, textures, `ext-*`) is must-ignored. Units are
-// meters in both worlds; Y is up in both.
+// `drawnAlphaMode`'s), and what this viewer doesn't carry yet (triggers,
+// audio, tours, textures, `ext-*`) is must-ignored. Behaviors are posed
+// every frame by `BehaviorSystem` (Motion.swift) onto the nodes built
+// here. Units are meters in both worlds; Y is up in both.
 
 import RealityKit
 import OpenWorldFormat
@@ -19,7 +20,7 @@ typealias PlatformColor = UIColor
 #endif
 
 /// A built scene: the root the app adds to its RealityView, and every
-/// world entity's node by id.
+/// world entity's node by id — what the behaviors pose each frame.
 struct BuiltScene {
     let root: Entity
     let nodes: [Int: Entity]

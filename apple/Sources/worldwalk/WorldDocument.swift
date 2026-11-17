@@ -26,6 +26,14 @@ final class WorldDocument {
     /// when it changes.
     var foldGeneration = 0
 
+    /// The fold's motion: every entity's behaviors, decoded once by the
+    /// package and posed each frame at the clock's time.
+    var motion = WorldMotion([])
+
+    /// Folded time. Kept across a branch switch, so two tips compare at
+    /// the same moment; back to zero when a world loads.
+    let clock = WorldClock()
+
     var worldName: String { world?.manifest.name ?? folded?.name ?? "" }
 
     /// The fold's shot list (`ext-cinematography`): the cameras carrying
@@ -55,6 +63,7 @@ final class WorldDocument {
             selectedTip = nil  // the default tip: main
             selectedShot = nil
             errorText = nil
+            clock.restart()
             refold()
         } catch {
             errorText = "\(error.localizedDescription)"
@@ -72,6 +81,7 @@ final class WorldDocument {
             let state = try selectedTip.map { try foldPath(world.base, world.entries, tip: $0) }
                 ?? world.folded()
             folded = state
+            motion = WorldMotion(state.entities)
             let chain = state.path?.compactMap { id in
                 world.entries.first { $0.id == id }
             } ?? world.entries

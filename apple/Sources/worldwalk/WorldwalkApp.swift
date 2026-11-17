@@ -2,9 +2,10 @@
 //
 // The Open World Format's Apple viewer: open a package folder, fold
 // it, step in. The fold (through the OpenWorldFormat package) is the
-// engine; RealityKit draws what it says; the sidebar shows the
-// receipts — branches, edits, state. SwiftUI throughout, one codebase
-// for macOS, iOS, iPadOS and visionOS.
+// engine; RealityKit draws what it says, and the behaviors move it on
+// folded time; the sidebar shows the receipts — branches, edits, state,
+// what moves. SwiftUI throughout, one codebase for macOS, iOS, iPadOS
+// and visionOS.
 
 import SwiftUI
 import RealityKit
@@ -23,6 +24,8 @@ struct WorldwalkApp: App {
         // the launch argument ContentView reads instead.
         UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
         #endif
+        BehaviorComponent.registerComponent()
+        BehaviorSystem.registerSystem()
     }
 
     var body: some SwiftUI.Scene {
@@ -207,6 +210,9 @@ struct Worldport: View {
                     if let folded = document.folded,
                        let world = document.world,
                        let scene = try? SceneBuilder.makeRoot(from: folded, manifest: world.manifest) {
+                        // The behaviors pose the scene from here on, at the
+                        // document's clock (BehaviorSystem).
+                        scene.animate(document.motion, clock: document.clock)
                         content.add(scene.root)
                     }
                     Self.syncShotCamera(&content, document: document, size: size)
@@ -218,6 +224,12 @@ struct Worldport: View {
                     Letterbox(aspect: frame.aspect, size: size)
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                // The clock, when something moves.
+                if !document.motion.animated.isEmpty {
+                    Transport(clock: document.clock)
                 }
             }
         }
@@ -301,6 +313,9 @@ struct Sidebar: View {
                 row("entities", "\(folded.entities.count)")
                 row("edits applied", "\(folded.appliedEdits)")
                 row("log entries", "\(world.entries.count)")
+                if !document.motion.animated.isEmpty {
+                    row("moving", "\(document.motion.animated.count)")
+                }
             }
             if documentTips.count > 1 {
                 Section("Branches") {
@@ -356,7 +371,16 @@ struct Sidebar: View {
             Section("Entities") {
                 ForEach(folded.entities, id: \.id) { entity in
                     Label {
-                        Text(entity.name)
+                        HStack {
+                            Text(entity.name)
+                            Spacer()
+                            // Its behaviors, in the order they apply; a kind
+                            // this reader carries without running reads
+                            // "unknown".
+                            Text(entity.behaviors.map(\.kind).joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     } icon: {
                         Image(systemName: Self.icon(entity))
                     }

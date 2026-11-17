@@ -5,10 +5,11 @@ platforms: open a package folder, fold it, step in. One SwiftUI +
 RealityKit codebase for macOS, iOS, iPadOS and visionOS.
 
 The fold is the engine — [the format's Swift package][owf-swift]
-parses the manifest, folds the session log, resolves the branch, and
-this app draws exactly what the fold says, adding no format semantics
-of its own. The sidebar shows the receipts: entity count, edits
-applied, the branch tips, the state values at the folded tip.
+parses the manifest, folds the session log, resolves the branch, poses
+every behavior at folded time, and this app draws exactly what the
+package says, adding no format semantics of its own. The sidebar shows
+the receipts: entity count, edits applied, the branch tips, the state
+values at the folded tip, what moves and how.
 
 [owf-swift]: https://github.com/openworldformat/openworldformat/tree/main/swift
 
@@ -76,6 +77,15 @@ Xcode project). To work against the sibling checkout, swap in
   draw still holds its children where its transform puts them),
   position, rotation (intrinsic XYZ degrees, the package's `Pose`),
   scale, visibility.
+- **Behaviors** — all eight run from load (orbit, spin, bob, look_at,
+  pulse, path_follow, bounce, swing), posed every frame by the
+  package's `WorldMotion` as functions of folded time from the
+  authored transform, in array order, spin, pulse and swing about
+  their pivot — the wheel on its axle, the sign on its hook, the block
+  breathing on the ground. A clock over the viewport plays, pauses
+  (space) and seeks; a seek lands where the clock says. A kind this
+  reader doesn't know is carried and never run, and the sidebar lists
+  each entity's behaviors.
 - **Instances** — `instance_of` resolves against the manifest's
   `creations`, parts parented, per-part `overrides` patched with the
   fold's own patch semantics (absent = unchanged, null = clear,
@@ -96,9 +106,11 @@ Xcode project). To work against the sibling checkout, swap in
 The manifest camera and the avatar (RealityKit's default camera views
 the content), textures (`base_color_texture` needs the
 package's asset store), fog (RealityKit has none), mesh assets (glTF),
-audio and the soundtrack's modulations, tours, behaviors and triggers,
-`ext-*` components (physics is a static view here). Each of those is a
-to-do, not a refusal: *package → fold → RealityKit*.
+audio and the soundtrack's modulations, tours, triggers, `ext-*`
+components (physics is a static view here). The Android viewer draws
+the world at rest — behaviors there are a to-do. Each of those is a
+to-do, not a refusal: *package → fold → RealityKit*, and now *→
+folded time*.
 
 ## Repository
 
