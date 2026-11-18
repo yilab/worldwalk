@@ -1,13 +1,13 @@
 {
-  "originHash" : "ad37f86d5f03c2124d93f9ec78cd62b4c3232971098072d8c6076101c1d8be54",
+  "originHash" : "884674ec0690d97c752a2b21259fe1e9ec5b5fa18d006c0ef1b296bb81a2cd00",
   "pins" : [
     {
       "identity" : "openworldformat",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/openworldformat/openworldformat",
       "state" : {
-        "revision" : "6ed7475d842859c34a3551c63d634463373f0c26",
-        "version" : "0.4.0"
+        "revision" : "649e6b8172314a61f609a5b32c372b875dd5d2a2",
+        "version" : "0.5.0"
       }
     }
   ],
