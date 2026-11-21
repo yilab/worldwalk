@@ -1,0 +1,33 @@
+# The Android tree. The Gradle build rides a composite build into the
+# spec repo's Kotlin package (settings.gradle.kts's
+# includeBuild "../../openworldformat/kotlin"), so the public spec
+# repository is checked out beside worldwalk — the layout that
+# relative path resolves against. ANDROID_HOME and a JDK are on the
+# runner image; nothing else is needed.
+
+name: android
+
+on:
+  push:
+    paths:
+      - android/**
+      - .github/workflows/android.yml
+  pull_request:
+    paths:
+      - android/**
+      - .github/workflows/android.yml
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: worldwalk
+      - uses: actions/checkout@v5
+        with:
+          repository: openworldformat/openworldformat
+          path: openworldformat
+      - name: Assemble and unit-test
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest
+        working-directory: worldwalk/android
