@@ -1,0 +1,30 @@
+# The Apple tree. SwiftPM and the Xcode project compile the same
+# sources (CLAUDE.md's green-before-reporting checks); the fold comes
+# in as the spec repo's Swift package by its 0.5.0 tag, so a plain
+# checkout needs no sibling. Runners carry no signing identity — the
+# app builds with signing refused.
+
+name: apple
+
+on:
+  push:
+    paths:
+      - apple/**
+      - .github/workflows/apple.yml
+  pull_request:
+    paths:
+      - apple/**
+      - .github/workflows/apple.yml
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Swift package build
+        run: swift build
+        working-directory: apple
+      - name: Xcode build (macOS)
+        run: xcodebuild -project apple/worldwalk.xcodeproj -scheme worldwalk -destination 'platform=macOS' build CODE_SIGNING_ALLOWED=NO
+      - name: Xcode build (iOS Simulator)
+        run: xcodebuild -project apple/worldwalk.xcodeproj -scheme worldwalk -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
