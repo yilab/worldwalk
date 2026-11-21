@@ -116,4 +116,5 @@ folded time*.
 
 Part of the [Open World Format](https://openworldformat.org) family:
 `openworldformat` (the spec), `worldprobe` (the inspector),
-`worldwalk` (this viewer). Apache-2.0.
+`worldwalk` (this viewer). Licensed under the
+[Apache License 2.0](LICENSE).
