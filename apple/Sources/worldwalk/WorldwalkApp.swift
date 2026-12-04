@@ -32,7 +32,11 @@ struct WorldwalkApp: App {
         WindowGroup {
             ContentView()
                 .environment(document)
+                #if os(macOS)
+                // A floor for the Mac window only: on iPhone a 900-point
+                // minimum pushed the content off the screen.
                 .frame(minWidth: 900, minHeight: 600)
+                #endif
         }
         #if os(macOS)
         .windowStyle(.automatic)
@@ -63,6 +67,9 @@ struct ContentView: View {
     @Environment(WorldDocument.self) private var document
     @State private var isPresentingOpen = false
     @State private var loadedLaunchArgument = false
+    /// On iPhone (compact width) the split view shows one column: open
+    /// on the world, with the receipts one step back.
+    @State private var compactColumn = NavigationSplitViewColumn.detail
 
     var body: some View {
         @Bindable var document = document
@@ -110,7 +117,7 @@ struct ContentView: View {
     // MARK: - The world view
 
     private func main(folded: FoldState, world: WorldPackage) -> some View {
-        NavigationSplitView {
+        NavigationSplitView(preferredCompactColumn: $compactColumn) {
             Sidebar(folded: folded, world: world)
         } detail: {
             Worldport()
@@ -207,6 +214,14 @@ struct Worldport: View {
                         .ignoresSafeArea()
                 }
                 RealityView { content in
+                    #if !os(visionOS)
+                    // The virtual (non-AR) camera. On iOS and iPadOS a
+                    // RealityView's camera content shows an AR camera view
+                    // unless the app asks otherwise; a world viewer draws
+                    // the world, not the room, and needs no camera access.
+                    // macOS is always non-AR; asking is harmless there.
+                    content.camera = .virtual
+                    #endif
                     if let folded = document.folded,
                        let world = document.world,
                        let scene = try? SceneBuilder.makeRoot(from: folded, manifest: world.manifest) {
