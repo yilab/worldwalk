@@ -100,11 +100,25 @@ Xcode project). To work against the sibling checkout, swap in
   it — through parents, `aim_entity` resolved in the fold — with the
   frame's field of view, letterboxed to its aspect. The free camera is
   one click back.
+- **A free camera** (macOS, iOS, iPadOS) — a perspective camera the
+  viewer owns, orbiting a target point. It starts at the manifest
+  camera's `position`, looking at its `look_at`, when the world gives
+  both; otherwise it frames everything drawn. On a Mac: drag to orbit;
+  Shift-drag, right-drag or a trackpad's two-finger drag to pan; the
+  scroll wheel or a pinch to zoom. On iPhone and iPad: one finger
+  orbits, two fingers pan, pinch zooms; with a pointer on iPad, drag
+  orbits, Shift-drag or a trackpad's two-finger drag pans, and the
+  scroll wheel or a pinch zooms. Looking through a shot turns the
+  gestures off; *Free camera* brings them back where they were left.
+  The pose is the viewer's own and is never written anywhere. The
+  world view asks for RealityKit's virtual camera, so iPhone and iPad
+  draw the world, never the room. visionOS keeps its own system camera.
 
 ## What it doesn't (yet) — the must-ignore side
 
-The manifest camera and the avatar (RealityKit's default camera views
-the content), textures (`base_color_texture` needs the
+The manifest camera beyond its starting pose (its `fov_degrees` and
+anything else it carries), the avatar, walking, textures
+(`base_color_texture` needs the
 package's asset store), fog (RealityKit has none), mesh assets (glTF),
 audio and the soundtrack's modulations, tours, triggers, `ext-*`
 components (physics is a static view here). The Android viewer draws

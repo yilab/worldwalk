@@ -70,6 +70,9 @@ struct ContentView: View {
     /// On iPhone (compact width) the split view shows one column: open
     /// on the world, with the receipts one step back.
     @State private var compactColumn = NavigationSplitViewColumn.detail
+    /// The free camera: the viewer's own, kept across branch switches,
+    /// reset when a world loads.
+    @State private var rig = CameraRig()
 
     var body: some View {
         @Bindable var document = document
@@ -81,12 +84,14 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(rig)
         .fileImporter(
             isPresented: $isPresentingOpen,
             allowedContentTypes: [.folder],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let url = urls.first {
+                rig.reset()
                 document.load(url: url)
             }
         }
@@ -97,6 +102,7 @@ struct ContentView: View {
             guard !loadedLaunchArgument else { return }
             loadedLaunchArgument = true
             if let path = Self.launchPath(CommandLine.arguments) {
+                rig.reset()
                 document.load(url: URL(fileURLWithPath: path))
             }
         }
@@ -202,11 +208,15 @@ struct ContentView: View {
 /// puts a camera at that setup's view, letterboxed to its frame.
 struct Worldport: View {
     @Environment(WorldDocument.self) private var document
+    @Environment(CameraRig.self) private var rig
 
     var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
             let frame = document.selectedCamera.map { frameOf($0.camera) }
+            let lookingThroughShot = document.selectedCamera != nil
+            // Read here so a moved free camera runs `update` again.
+            let pose = rig.pose
             ZStack {
                 if let rgb = document.folded?.environment?.backgroundColor,
                    rgb.count >= 3 {
@@ -229,12 +239,29 @@ struct Worldport: View {
                         // document's clock (BehaviorSystem).
                         scene.animate(document.motion, clock: document.clock)
                         content.add(scene.root)
+                        #if !os(visionOS)
+                        // Where the free camera starts, once per world:
+                        // the manifest camera, else the drawn world framed.
+                        rig.placeStart(
+                            camera: folded.camera,
+                            bounds: scene.root.visualBounds(relativeTo: nil),
+                            aspect: Float(size.width / max(size.height, 1)))
+                        #endif
                     }
-                    Self.syncShotCamera(&content, document: document, size: size)
+                    Self.syncCameras(&content, document: document, rig: rig, size: size)
                 } update: { content in
-                    Self.syncShotCamera(&content, document: document, size: size)
+                    _ = pose
+                    Self.syncCameras(&content, document: document, rig: rig, size: size)
                 }
                 .ignoresSafeArea()
+                #if !os(visionOS)
+                // The free camera's gestures; off while looking through a
+                // shot, back where they were left with "Free camera".
+                if !lookingThroughShot {
+                    CameraInput(rig: rig, viewHeight: size.height)
+                        .ignoresSafeArea()
+                }
+                #endif
                 if let frame {
                     Letterbox(aspect: frame.aspect, size: size)
                         .ignoresSafeArea()
@@ -249,6 +276,17 @@ struct Worldport: View {
             }
         }
         .id(document.foldGeneration)  // a new fold is a new scene
+    }
+
+    /// Both cameras follow the selection: the shot camera, then the free one.
+    @MainActor
+    private static func syncCameras<Content: RealityViewContentProtocol>(
+        _ content: inout Content, document: WorldDocument, rig: CameraRig, size: CGSize
+    ) {
+        syncShotCamera(&content, document: document, size: size)
+        #if !os(visionOS)
+        rig.sync(&content, lookingThroughShot: document.selectedCamera != nil)
+        #endif
     }
 
     /// The scene's shot camera follows the selection: placed (or
