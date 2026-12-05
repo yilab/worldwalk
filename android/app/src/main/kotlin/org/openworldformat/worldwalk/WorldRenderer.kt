@@ -144,6 +144,18 @@ private fun sunOf(state: FoldState): Pair<Vec3, Color> {
     return normalize(Vec3(0.3, -1.0, -0.4)) to Color.White
 }
 
+/** The projection's focal length, in view heights: a vertical field
+ *  of view whose half-angle has tangent 0.5 / this. */
+const val FOCAL_PER_HEIGHT = 1.1
+
+/** The box around everything the renderer draws — every projected
+ *  triangle's corners, lights' markers included. The renderer's own
+ *  geometry, not a format rule; null when nothing is drawn. */
+fun drawnBounds(state: FoldState): Pair<Vec3, Vec3>? =
+    boundsOf(buildDrawables(state).asSequence().flatMap { d ->
+        d.tris.asSequence().flatMap { (a, b, c) -> sequenceOf(a, b, c) }
+    })
+
 @Composable
 fun Worldport(state: WorldState, modifier: Modifier = Modifier) {
     val folded = state.folded ?: return
@@ -151,9 +163,10 @@ fun Worldport(state: WorldState, modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier.pointerInput(Unit) {
             detectTransformGestures { _, pan, zoom, _ ->
-                state.yaw -= pan.x * 0.01f
-                state.pitch = (state.pitch + pan.y * 0.01f).coerceIn(-1.4f, 1.4f)
-                state.distance = (state.distance / zoom).coerceIn(2f, 120f)
+                state.showingControls = false
+                state.camera = state.camera
+                    .orbit(dYaw = -pan.x * 0.01, dPitch = pan.y * 0.01)
+                    .zoom(zoom.toDouble())
             }
         }
     ) {
@@ -165,21 +178,15 @@ fun Worldport(state: WorldState, modifier: Modifier = Modifier) {
             drawRect(rgb(background, 0xFF101018))
         }
 
-        // Camera: orbit the scene, looking at its heart.
-        val center = Vec3(0.0, 1.0, 0.0)
-        val yawR = state.yaw.toDouble()
-        val pitchR = state.pitch.toDouble()
-        val dist = state.distance.toDouble()
-        val eye = center + Vec3(
-            dist * cos(pitchR) * sin(yawR),
-            dist * sin(pitchR),
-            dist * cos(pitchR) * cos(yawR),
-        )
-        val forward = normalize(center - eye)
+        // Camera: orbit the target point, looking at it.
+        state.viewAspect = if (size.height > 0f) (size.width / size.height).toDouble() else 1.0
+        val camera = state.camera
+        val eye = camera.eye
+        val forward = normalize(camera.target - eye)
         val upWorld = Vec3(0.0, 1.0, 0.0)
         val right = normalize(cross(forward, upWorld))
         val up = cross(right, forward)
-        val focal = size.height * 1.1
+        val focal = size.height * FOCAL_PER_HEIGHT
 
         fun project(p: Vec3): Pair<Offset, Float>? {
             val d = p - eye

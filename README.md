@@ -32,7 +32,9 @@ The Android app opens straight into the bundled demo world (a copy of
 the spec repo's `examples/hello-world`); Open… picks any `.world`
 folder through the system folder picker. Its v0 renderer is a
 dependency-free painter's-algorithm canvas — perspective projection,
-lambert shading from the fold's own directional light, orbit by drag —
+lambert shading from the fold's own directional light, orbit by drag
+and zoom by pinch about a target point, an Overview button that frames
+the world (and goes back) —
 with Filament/SceneView as the upgrade path. Both platforms show the
 same receipts the fold produces: entity count, edits applied, branch
 tips, state values.
@@ -100,17 +102,45 @@ Xcode project). To work against the sibling checkout, swap in
   it — through parents, `aim_entity` resolved in the fold — with the
   frame's field of view, letterboxed to its aspect. The free camera is
   one click back.
+- **A free camera** (macOS, iOS, iPadOS) — a perspective camera the
+  viewer owns, orbiting a target point. It starts at the manifest
+  camera's `position`, looking at its `look_at`, when the world gives
+  both; otherwise it frames everything drawn. On a Mac: drag to orbit;
+  Shift-drag, right-drag or a trackpad's two-finger drag to pan; the
+  scroll wheel or a pinch to zoom. On iPhone and iPad: one finger
+  orbits, two fingers pan, pinch zooms; with a pointer on iPad, drag
+  orbits, Shift-drag or a trackpad's two-finger drag pans, and the
+  scroll wheel or a pinch zooms. Looking through a shot turns the
+  gestures off; *Free camera* brings them back where they were left.
+  The pose is the viewer's own and is never written anywhere. The
+  world view asks for RealityKit's virtual camera, so iPhone and iPad
+  draw the world, never the room. The first time a world opens in the
+  free camera, a small card names these controls and the Overview
+  button; it closes with *Got it* or on the first gesture, never
+  returns by itself, and comes back from *Controls* (the toolbar's
+  overflow on iPhone and iPad, the Help menu on a Mac). Whether it has
+  been shown is remembered on the device only. visionOS keeps its own
+  system camera and shows no card.
+- **Overview** (Apple and Android) — one button frames the whole
+  world: everything drawn fits the view, from a fixed three-quarter
+  angle above. Pressed again (*Back*), it returns to the view from
+  before. The bounds are the renderer's own geometry — RealityKit's
+  visual bounds of the scene, or what the Android canvas projects —
+  not a format rule. On Android the controls card (drag, pinch,
+  Overview) shows once the same way, and a *Controls* button beside
+  Overview brings it back.
 
 ## What it doesn't (yet) — the must-ignore side
 
-The manifest camera and the avatar (RealityKit's default camera views
-the content), textures (`base_color_texture` needs the
-package's asset store), fog (RealityKit has none), mesh assets (glTF),
-audio and the soundtrack's modulations, tours, triggers, `ext-*`
-components (physics is a static view here). The Android viewer draws
-the world at rest — behaviors there are a to-do. Each of those is a
-to-do, not a refusal: *package → fold → RealityKit*, and now *→
-folded time*.
+The manifest camera beyond its starting pose (its `fov_degrees` and
+anything else it carries), the avatar, walking, textures
+(`base_color_texture` needs the package's asset store), fog
+(RealityKit has none), mesh assets (glTF), audio and the soundtrack's
+modulations, tours, triggers, `ext-*` components (physics is a static
+view here). The Android viewer draws the world at rest — behaviors
+there are a to-do — and its camera starts from a fixed pose (not the
+manifest camera) and does not pan. Each of those is a to-do, not a
+refusal: *package → fold → RealityKit*, and now *→ folded time*.
 
 ## Repository
 
