@@ -32,6 +32,9 @@ class WorldState {
     // The camera before the overview, while the overview is showing.
     var beforeOverview: OrbitCamera? by mutableStateOf(null)
 
+    // The controls card is showing; the first gesture closes it.
+    var showingControls: Boolean by mutableStateOf(false)
+
     // The canvas's width over height, as last drawn (not observed).
     var viewAspect: Double = 1.0
 

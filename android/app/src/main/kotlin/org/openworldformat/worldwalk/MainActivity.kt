@@ -59,6 +59,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun WorldwalkApp(resolver: ContentResolver, cacheDir: File, context: android.content.Context? = null) {
     val state = remember { WorldState() }
+    // The controls card, once per device: the first world that opens
+    // shows it, and the device remembers (the viewer's own preference).
+    val prefs = context?.getSharedPreferences(CONTROLS_PREFS, android.content.Context.MODE_PRIVATE)
+    androidx.compose.runtime.LaunchedEffect(state.folded != null) {
+        if (state.folded != null && prefs != null && !prefs.getBoolean(CONTROLS_SHOWN_KEY, false)) {
+            prefs.edit().putBoolean(CONTROLS_SHOWN_KEY, true).apply()
+            state.showingControls = true
+        }
+    }
     // First run opens straight into the bundled demo world.
     androidx.compose.runtime.LaunchedEffect(Unit) {
         if (state.folded == null) state.loadDemo(context ?: return@LaunchedEffect)
@@ -105,6 +114,9 @@ fun WorldwalkApp(resolver: ContentResolver, cacheDir: File, context: android.con
                             label = { Text(if (state.beforeOverview != null) "Back" else "Overview") },
                             modifier = Modifier.padding(horizontal = 2.dp),
                         )
+                        androidx.compose.material3.TextButton(onClick = { state.showingControls = true }) {
+                            Text("Controls")
+                        }
                     }
                     Button(onClick = { openTree.launch(null) }) {
                         Icon(Icons.Filled.FolderOpen, contentDescription = null)
@@ -120,7 +132,15 @@ fun WorldwalkApp(resolver: ContentResolver, cacheDir: File, context: android.con
             Welcome(state) { openTree.launch(null) }
         } else {
             Row(modifier = Modifier.padding(padding).fillMaxSize()) {
-                Worldport(state, modifier = Modifier.weight(1f).fillMaxHeight())
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Worldport(state, modifier = Modifier.fillMaxSize())
+                    if (state.showingControls) {
+                        ControlsCard(
+                            onClose = { state.showingControls = false },
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
+                }
                 Receipts(state, modifier = Modifier.width(280.dp).fillMaxHeight())
             }
         }

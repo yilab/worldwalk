@@ -163,6 +163,7 @@ fun Worldport(state: WorldState, modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier.pointerInput(Unit) {
             detectTransformGestures { _, pan, zoom, _ ->
+                state.showingControls = false
                 state.camera = state.camera
                     .orbit(dYaw = -pan.x * 0.01, dPitch = pan.y * 0.01)
                     .zoom(zoom.toDouble())

@@ -114,12 +114,21 @@ Xcode project). To work against the sibling checkout, swap in
   gestures off; *Free camera* brings them back where they were left.
   The pose is the viewer's own and is never written anywhere. The
   world view asks for RealityKit's virtual camera, so iPhone and iPad
-  draw the world, never the room. visionOS keeps its own system camera.
-- **Overview** (Apple and Android) — one button frames the whole world:
-  everything drawn fits the view, from a fixed three-quarter angle
-  above. Pressed again (*Back*), it returns to the view from before. The
-  bounds are the renderer's own geometry — RealityKit's visual bounds of
-  the scene, or what the Android canvas projects — not a format rule.
+  draw the world, never the room. The first time a world opens in the
+  free camera, a small card names these controls and the Overview
+  button; it closes with *Got it* or on the first gesture, never
+  returns by itself, and comes back from *Controls* (the toolbar's
+  overflow on iPhone and iPad, the Help menu on a Mac). Whether it has
+  been shown is remembered on the device only. visionOS keeps its own
+  system camera and shows no card.
+- **Overview** (Apple and Android) — one button frames the whole
+  world: everything drawn fits the view, from a fixed three-quarter
+  angle above. Pressed again (*Back*), it returns to the view from
+  before. The bounds are the renderer's own geometry — RealityKit's
+  visual bounds of the scene, or what the Android canvas projects —
+  not a format rule. On Android the controls card (drag, pinch,
+  Overview) shows once the same way, and a *Controls* button beside
+  Overview brings it back.
 
 ## What it doesn't (yet) — the must-ignore side
 

@@ -47,6 +47,13 @@ struct WorldwalkApp: App {
                 Button("Open World…") { NotificationCenter.postOpenWorld() }
                     .keyboardShortcut("o")
             }
+            #if os(macOS)
+            CommandGroup(replacing: .help) {
+                Button("Controls") {
+                    NotificationCenter.default.post(name: .worldwalkControls, object: nil)
+                }
+            }
+            #endif
         }
     }
 }
@@ -97,6 +104,12 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .worldwalkOpen)) { _ in
             isPresentingOpen = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .worldwalkControls)) { _ in
+            // The card names the free camera's controls: open it there.
+            guard document.folded != nil else { return }
+            document.selectedShot = nil
+            rig.showingControls = true
         }
         .onAppear {
             guard !loadedLaunchArgument else { return }
@@ -172,6 +185,14 @@ struct ContentView: View {
                         .help(rig.isOverview ? "Back to the view before the overview" : "Frame the whole world")
                     }
                     #endif
+                    #if os(iOS)
+                    // The controls card again, from the toolbar's overflow.
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Controls", systemImage: "questionmark.circle") {
+                            NotificationCenter.default.post(name: .worldwalkControls, object: nil)
+                        }
+                    }
+                    #endif
                     ToolbarItem(placement: .primaryAction) {
                         Button("Open…") { isPresentingOpen = true }
                     }
@@ -223,6 +244,9 @@ struct ContentView: View {
 struct Worldport: View {
     @Environment(WorldDocument.self) private var document
     @Environment(CameraRig.self) private var rig
+    /// The controls card has been shown on this device: the viewer's own
+    /// preference, never written into a package.
+    @AppStorage("controlsCardShown") private var controlsCardShown = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -282,6 +306,10 @@ struct Worldport: View {
                     CameraInput(rig: rig)
                         .ignoresSafeArea()
                 }
+                if rig.showingControls && !lookingThroughShot {
+                    ControlsCard { rig.showingControls = false }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
                 #endif
                 if let frame {
                     Letterbox(aspect: frame.aspect, size: size)
@@ -296,6 +324,15 @@ struct Worldport: View {
                 }
             }
         }
+        #if !os(visionOS)
+        // The first world this device opens in the free camera shows the
+        // controls card, once; Controls brings it back.
+        .onChange(of: rig.pose != nil, initial: true) { _, placed in
+            guard placed, !controlsCardShown, document.selectedCamera == nil else { return }
+            controlsCardShown = true
+            rig.showingControls = true
+        }
+        #endif
         .id(document.foldGeneration)  // a new fold is a new scene
     }
 

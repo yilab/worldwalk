@@ -26,6 +26,10 @@ final class CameraRig {
     var beforeOverview: OrbitCamera?
     var isOverview: Bool { beforeOverview != nil }
 
+    /// The controls card is showing (ControlsCard); the first gesture
+    /// closes it.
+    var showingControls = false
+
     /// The scene on screen and the size it is drawn at, for framing
     /// and panning — the renderer's own state, not observed.
     @ObservationIgnored weak var root: Entity?
@@ -104,15 +108,22 @@ final class CameraRig {
         return .framing(min: bounds.min, max: bounds.max, fovDegrees: fovDegrees, aspect: aspect)
     }
 
+    private func closeControls() {
+        if showingControls { showingControls = false }
+    }
+
     func orbit(dx: CGFloat, dy: CGFloat) {
+        closeControls()
         pose?.orbit(dx: Float(dx) * Self.orbitPerPoint, dy: Float(dy) * Self.orbitPerPoint)
     }
 
     func pan(dx: CGFloat, dy: CGFloat) {
+        closeControls()
         pose?.pan(dx: Float(dx), dy: Float(dy), viewHeight: Float(viewSize.height), fovDegrees: Self.fovDegrees)
     }
 
     func zoom(by factor: CGFloat) {
+        closeControls()
         pose?.zoom(by: Float(factor))
     }
 
