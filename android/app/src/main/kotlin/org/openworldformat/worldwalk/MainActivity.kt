@@ -96,6 +96,16 @@ fun WorldwalkApp(resolver: ContentResolver, cacheDir: File, context: android.con
                             )
                         }
                     }
+                    if (state.folded != null) {
+                        // Frame the whole world; pressed again, back to
+                        // the view from before.
+                        androidx.compose.material3.FilterChip(
+                            selected = state.beforeOverview != null,
+                            onClick = { state.toggleOverview() },
+                            label = { Text(if (state.beforeOverview != null) "Back" else "Overview") },
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                    }
                     Button(onClick = { openTree.launch(null) }) {
                         Icon(Icons.Filled.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(4.dp))

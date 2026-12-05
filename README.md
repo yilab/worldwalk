@@ -32,7 +32,9 @@ The Android app opens straight into the bundled demo world (a copy of
 the spec repo's `examples/hello-world`); Open… picks any `.world`
 folder through the system folder picker. Its v0 renderer is a
 dependency-free painter's-algorithm canvas — perspective projection,
-lambert shading from the fold's own directional light, orbit by drag —
+lambert shading from the fold's own directional light, orbit by drag
+and zoom by pinch about a target point, an Overview button that frames
+the world (and goes back) —
 with Filament/SceneView as the upgrade path. Both platforms show the
 same receipts the fold produces: entity count, edits applied, branch
 tips, state values.
@@ -113,18 +115,23 @@ Xcode project). To work against the sibling checkout, swap in
   The pose is the viewer's own and is never written anywhere. The
   world view asks for RealityKit's virtual camera, so iPhone and iPad
   draw the world, never the room. visionOS keeps its own system camera.
+- **Overview** (Apple and Android) — one button frames the whole world:
+  everything drawn fits the view, from a fixed three-quarter angle
+  above. Pressed again (*Back*), it returns to the view from before. The
+  bounds are the renderer's own geometry — RealityKit's visual bounds of
+  the scene, or what the Android canvas projects — not a format rule.
 
 ## What it doesn't (yet) — the must-ignore side
 
 The manifest camera beyond its starting pose (its `fov_degrees` and
 anything else it carries), the avatar, walking, textures
-(`base_color_texture` needs the
-package's asset store), fog (RealityKit has none), mesh assets (glTF),
-audio and the soundtrack's modulations, tours, triggers, `ext-*`
-components (physics is a static view here). The Android viewer draws
-the world at rest — behaviors there are a to-do. Each of those is a
-to-do, not a refusal: *package → fold → RealityKit*, and now *→
-folded time*.
+(`base_color_texture` needs the package's asset store), fog
+(RealityKit has none), mesh assets (glTF), audio and the soundtrack's
+modulations, tours, triggers, `ext-*` components (physics is a static
+view here). The Android viewer draws the world at rest — behaviors
+there are a to-do — and its camera starts from a fixed pose (not the
+manifest camera) and does not pan. Each of those is a to-do, not a
+refusal: *package → fold → RealityKit*, and now *→ folded time*.
 
 ## Repository
 

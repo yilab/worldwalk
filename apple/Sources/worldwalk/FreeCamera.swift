@@ -22,6 +22,25 @@ final class CameraRig {
     /// starting pose is chosen.
     var pose: OrbitCamera?
 
+    /// The pose from before the overview, while the overview shows.
+    var beforeOverview: OrbitCamera?
+    var isOverview: Bool { beforeOverview != nil }
+
+    /// The scene on screen and the size it is drawn at, for framing
+    /// and panning — the renderer's own state, not observed.
+    @ObservationIgnored weak var root: Entity?
+    @ObservationIgnored private(set) var viewSize: CGSize = .zero
+    private var aspect: Float {
+        viewSize.height > 0 ? Float(viewSize.width / viewSize.height) : 0
+    }
+
+    /// The world view's drawn size (the RealityView's own, safe areas
+    /// included); a pending start pose is placed once it is known.
+    func setViewSize(_ size: CGSize) {
+        viewSize = size
+        placePendingStart()
+    }
+
     /// The free camera's vertical field of view.
     static let fovDegrees: Float = 60
     /// Radians of orbit per point of drag.
@@ -31,20 +50,47 @@ final class CameraRig {
     /// its own camera says.
     func reset() {
         pose = nil
+        beforeOverview = nil
+    }
+
+    /// Frame everything drawn from the fixed three-quarter angle above;
+    /// pressed again, back to the view from before the overview.
+    func toggleOverview() {
+        if let back = beforeOverview {
+            pose = back
+            beforeOverview = nil
+            return
+        }
+        guard let root else { return }
+        beforeOverview = pose
+        pose = Self.framed(root.visualBounds(relativeTo: nil), aspect: aspect)
     }
 
     /// The starting pose, once per world: the manifest camera's
     /// position and look-at point when it gives both, otherwise the
     /// whole drawn world framed (`OrbitCamera.framing`).
-    func placeStart(camera: CameraDef?, bounds: BoundingBox, aspect: Float) {
+    /// The scene is built before the view has a size, so the pose is
+    /// placed at the first sync that knows the view's aspect.
+    func placeStart(camera: CameraDef?) {
         guard pose == nil else { return }
-        if let p = camera?.position, p.count >= 3,
-           let l = camera?.lookAt, l.count >= 3 {
+        startCamera = camera
+        startPending = true
+        placePendingStart()
+    }
+
+    @ObservationIgnored private var startPending = false
+    @ObservationIgnored private var startCamera: CameraDef?
+
+    private func placePendingStart() {
+        guard startPending, pose == nil, aspect > 0, let root else { return }
+        startPending = false
+        if let p = startCamera?.position, p.count >= 3,
+           let l = startCamera?.lookAt, l.count >= 3 {
             pose = OrbitCamera(
                 eye: SIMD3(Float(p[0]), Float(p[1]), Float(p[2])),
                 target: SIMD3(Float(l[0]), Float(l[1]), Float(l[2])))
         } else {
-            pose = Self.framed(bounds, aspect: aspect)
+            pose = Self.framed(root.visualBounds(relativeTo: nil), aspect: aspect)
         }
     }
 
@@ -62,8 +108,8 @@ final class CameraRig {
         pose?.orbit(dx: Float(dx) * Self.orbitPerPoint, dy: Float(dy) * Self.orbitPerPoint)
     }
 
-    func pan(dx: CGFloat, dy: CGFloat, viewHeight: CGFloat) {
-        pose?.pan(dx: Float(dx), dy: Float(dy), viewHeight: Float(viewHeight), fovDegrees: Self.fovDegrees)
+    func pan(dx: CGFloat, dy: CGFloat) {
+        pose?.pan(dx: Float(dx), dy: Float(dy), viewHeight: Float(viewSize.height), fovDegrees: Self.fovDegrees)
     }
 
     func zoom(by factor: CGFloat) {
@@ -74,6 +120,7 @@ final class CameraRig {
     /// Keep the scene's free camera in step: present and posed while no
     /// shot is selected, gone while one is (the shot camera takes over).
     func sync<Content: RealityViewContentProtocol>(_ content: inout Content, lookingThroughShot: Bool) {
+        placePendingStart()
         let existing = content.entities.first { $0.name == "free-camera" }
         guard !lookingThroughShot, let pose else {
             if let existing { content.remove(existing) }
@@ -99,7 +146,6 @@ final class CameraRig {
 /// and trackpad input into the free camera's orbit, zoom and pan.
 struct CameraInput: View {
     let rig: CameraRig
-    let viewHeight: CGFloat
 
     var body: some View {
         #if os(macOS)
@@ -113,10 +159,9 @@ struct CameraInput: View {
 
     private var handlers: CameraInputHandlers {
         let rig = rig
-        let height = viewHeight
         return CameraInputHandlers(
             orbit: { rig.orbit(dx: $0, dy: $1) },
-            pan: { rig.pan(dx: $0, dy: $1, viewHeight: height) },
+            pan: { rig.pan(dx: $0, dy: $1) },
             zoom: { rig.zoom(by: $0) }
         )
     }

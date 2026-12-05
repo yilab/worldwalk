@@ -5,7 +5,6 @@
 package org.openworldformat.worldwalk
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.openworldformat.FoldState
@@ -27,10 +26,29 @@ class WorldState {
     // Bumped on every successful fold — the canvas rebuilds when it changes.
     var foldGeneration: Int by mutableStateOf(0)
 
-    // The orbit camera.
-    var yaw: Float by mutableFloatStateOf(0.6f)
-    var pitch: Float by mutableFloatStateOf(0.5f)
-    var distance: Float by mutableFloatStateOf(26f)
+    // The orbit camera: the viewer's own, never written anywhere.
+    var camera: OrbitCamera by mutableStateOf(OrbitCamera.DEFAULT)
+
+    // The camera before the overview, while the overview is showing.
+    var beforeOverview: OrbitCamera? by mutableStateOf(null)
+
+    // The canvas's width over height, as last drawn (not observed).
+    var viewAspect: Double = 1.0
+
+    /** Frame everything drawn from the overview angle; pressed again,
+     *  back to the camera from before. */
+    fun toggleOverview() {
+        val back = beforeOverview
+        if (back != null) {
+            camera = back
+            beforeOverview = null
+            return
+        }
+        val f = folded ?: return
+        val (lo, hi) = drawnBounds(f) ?: return
+        beforeOverview = camera
+        camera = OrbitCamera.framing(lo, hi, tanHalfVertical = 0.5 / FOCAL_PER_HEIGHT, aspect = viewAspect)
+    }
 
     val worldName: String get() = folded?.name ?: ""
 
@@ -55,6 +73,8 @@ class WorldState {
         try {
             val loaded = org.openworldformat.loadWorldPackage(packageDir)
             pack = loaded
+            camera = OrbitCamera.DEFAULT
+            beforeOverview = null
             tips = loaded.history().tips
             selectedTip = null  // default tip: last in file order
             refold()

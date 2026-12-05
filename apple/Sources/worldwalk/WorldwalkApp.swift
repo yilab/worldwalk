@@ -158,6 +158,20 @@ struct ContentView: View {
                             .pickerStyle(.menu)
                         }
                     }
+                    #if !os(visionOS)
+                    // The whole world in view, from a fixed angle above;
+                    // pressed again, back to the view from before.
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            document.selectedShot = nil
+                            rig.toggleOverview()
+                        } label: {
+                            Label(rig.isOverview ? "Back" : "Overview",
+                                  systemImage: rig.isOverview ? "arrow.uturn.backward" : "scope")
+                        }
+                        .help(rig.isOverview ? "Back to the view before the overview" : "Frame the whole world")
+                    }
+                    #endif
                     ToolbarItem(placement: .primaryAction) {
                         Button("Open…") { isPresentingOpen = true }
                     }
@@ -240,12 +254,10 @@ struct Worldport: View {
                         scene.animate(document.motion, clock: document.clock)
                         content.add(scene.root)
                         #if !os(visionOS)
+                        rig.root = scene.root
                         // Where the free camera starts, once per world:
                         // the manifest camera, else the drawn world framed.
-                        rig.placeStart(
-                            camera: folded.camera,
-                            bounds: scene.root.visualBounds(relativeTo: nil),
-                            aspect: Float(size.width / max(size.height, 1)))
+                        rig.placeStart(camera: folded.camera)
                         #endif
                     }
                     Self.syncCameras(&content, document: document, rig: rig, size: size)
@@ -255,10 +267,19 @@ struct Worldport: View {
                 }
                 .ignoresSafeArea()
                 #if !os(visionOS)
+                // The size RealityKit draws at: the view's frame plus the safe
+                // areas it ignores (under the toolbar, the home indicator).
+                .onGeometryChange(for: CGSize.self, of: { proxy in
+                    let inset = proxy.safeAreaInsets
+                    return CGSize(width: proxy.size.width + inset.leading + inset.trailing,
+                                  height: proxy.size.height + inset.top + inset.bottom)
+                }) { rig.setViewSize($0) }
+                #endif
+                #if !os(visionOS)
                 // The free camera's gestures; off while looking through a
                 // shot, back where they were left with "Free camera".
                 if !lookingThroughShot {
-                    CameraInput(rig: rig, viewHeight: size.height)
+                    CameraInput(rig: rig)
                         .ignoresSafeArea()
                 }
                 #endif
