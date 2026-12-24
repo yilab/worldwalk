@@ -6,6 +6,13 @@ pluginManagement {
     }
 }
 
+// `gradlew updateDaemonJvm` writes the daemon JVM criteria with a JDK download
+// URL per platform; resolving them needs a toolchain download repository, which
+// Gradle does not ship. The Foojay convention plugin is the one its manual shows.
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention").version("1.0.0")
+}
+
 dependencyResolutionManagement {
     repositories {
         google()
